@@ -1,0 +1,4 @@
+SYNTHETIC TEST T07 — FAKE RENAMED FILE
+This is plain text, NOT a real PDF document.
+It has a .pdf extension purely to test magic-byte content validation.
+Expected result: rejected by preview.py with zero Gemini API calls.

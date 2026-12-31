@@ -1,0 +1,37 @@
+# QUESTIONS_AND_ASSUMPTIONS.md — Stakeholder Discovery
+
+**Challenge:** *The Invoice That Almost Got Paid* (SmartDocs — Associate Developer, Early Careers)
+**Candidate:** Kolluri Shiva Madhav
+
+> **Note:** No answers from the city council are available during this hiring assignment. All assumptions below are explicitly stated so the MVP can proceed cleanly without inventing customer facts.
+
+## 1. Questions I Would Ask the City Council (Before Building for Production)
+
+| # | Question for the City Council | Why It Matters | Risk If Left Unanswered |
+| --- | --- | --- | --- |
+| Q1 | **What file types, page counts, and document quality do you actually receive?** (Digital PDFs, phone photos, multi-page scanned packs, handwritten notes, foreign-language invoices?) | Determines whether we need image preprocessing, multi-page table continuation handling, or manual-entry fallback queues. | Poor handling of multi-page or messy scans leads to silent truncation of line items. |
+| Q2 | **What strictly defines a "duplicate invoice" for your accounts team?** (Same vendor + invoice number? Same amount + date? How do you treat credit notes, revised/reissued invoices, and recurring monthly retainers?) | Exact rules differ across finance teams. A naive check could either miss slightly mistyped invoice numbers (`INV-104` vs. `INV 104`) or falsely flag legitimate monthly bills for the exact same amount. | Paying a duplicate twice—or frustrating clerks with constant false alarms. |
+| Q3 | **What tax rules, currencies, and rounding tolerances apply?** (Single local currency or mixed? Line-level vs. invoice-level tax? Tax-inclusive vs. tax-exclusive pricing? Is a `0.01`–`0.02` rounding difference acceptable?) | Controls deterministic validation math. Applying tax-exclusive math to a tax-inclusive invoice will falsely flag valid invoices. | High false-positive review rate causes clerks to ignore warnings ("alert fatigue"). |
+| Q4 | **What are your data privacy, residency, and retention obligations for supplier invoices?** (Are invoices allowed to be sent to an external cloud AI API? For how many years must records and audit logs be retained?) | Government/council finance data often contains vendor bank details, tax IDs, and PII. Free-tier external APIs may use prompts to improve models, which is unacceptable for real council data. | Legal/compliance breach or unauthorized disclosure of supplier data. |
+| Q5 | **Which fields are mandatory before an invoice can enter your payment system?** (Do you require a Purchase Order number, supplier tax ID, bank account, or cost-center code—beyond the basic header, line items, and totals?) | Defines required-field validation rules and the exact export schema needed downstream. | Clerks still have to re-open PDFs to retype missing mandatory fields. |
+| Q6 | **Who is allowed to override a flagged warning, and what approval workflow exists?** (Single clerk vs. dual sign-off above a spend threshold? Do you need an audit trail of every field edit?) | Determines role-based access control, approval state machines, and compliance logging. | Weak financial controls or insider fraud risk. |
+| Q7 | **How many invoices per week arrive during peak periods, and what turnaround time is expected?** (Consistent 200/week vs. end-of-month spikes of 1,000/day?) | Dictates API tier sizing, rate-limit handling, async batch processing, and database choice (SQLite vs. PostgreSQL). | Hitting API rate limits or timeouts during month-end close. |
+| Q8 | **Does the council have an authoritative vendor master list or PO system we can match against?** | Comparing extracted vendor names against approved supplier IDs drastically improves duplicate detection (e.g., `"ABC Ltd"` vs. `"ABC Limited"`). | Duplicate detection misses vendor-name spelling variations. |
+
+## 2. Explicit Assumptions Made for This MVP
+
+| ID | Assumption | Rationale & Trade-Off | Impact If Wrong |
+| --- | --- | --- | --- |
+| A1 | **Single-currency, tax-exclusive invoices** (supporting currency symbol/code extraction as text, defaulting validation math to `subtotal + tax_amount = grand_total` with `0.02` rounding tolerance). | Covers the most common standard supplier invoice format while preventing false alarms from 1-cent/1-paisa rounding. | Tax-inclusive invoices or mixed-currency invoices may be flagged as `Requires Human Review` (safe failure mode—never silently approves). |
+| A2 | **Short invoices (1–3 pages) in English**, uploaded one at a time in PDF, PNG, JPG, or JPEG format. | Keeps MVP latency, token usage, and UI previews simple within a 4–6 hour build budget. | Very long multi-page invoices may need pagination or chunked extraction in a future version. |
+| A3 | **Required core fields** are: `vendor_name`, `invoice_number`, `invoice_date`, `grand_total`, and at least one line item. `due_date`, `subtotal`, and `tax_amount` are extracted and checked when present; missing `due_date` triggers a review warning rather than crashing. | Matches the assignment requirements while handling real-world invoices that omit optional subtotals (e.g., tax-exempt or flat-fee bills). | If the council strictly mandates PO numbers or tax IDs, add those to the Pydantic schema and validation rules. |
+| A4 | **Duplicate definition uses three layered rules:** (1) exact file SHA-256 hash match (**High risk**), (2) normalized `vendor_name` + normalized `invoice_number` match (**High risk**), and (3) normalized `vendor_name` + exact `grand_total` + `invoice_date` within 7 days (**Medium risk / Potential Duplicate**). | Normalization strips extra spaces, punctuation, and case (e.g., `"INV-0042"` and `"inv 0042"` match), catching both accidental re-uploads and slight OCR/typing differences. | Recurring invoices for identical amounts within 7 days will be flagged for a clerk to confirm (safe failure mode). |
+| A5 | **Synthetic test invoices only.** No real council or supplier personal/banking data is processed. | Allows safe testing on the free-tier Gemini API without exposing confidential records. | Before production use with real invoices, the council must move to a paid/enterprise API tier with zero-data-training terms or self-hosted OCR/LLM. |
+| A6 | **Single-user local / demo deployment with no login screen.** | Fits the hiring assignment scope and 4–6 hour time budget. Auth/RBAC are documented as next steps. | Not suitable for real multi-user production without adding authentication. |
+| A7 | **Human clerk is always the final decision-maker.** Triage status only *recommends* `"Appears Safe to Proceed (Human Verification Required)"` or `"Requires Human Review"`. | Directly satisfies the assignment's core safety constraint. | None—this is a permanent product principle. |
+| A8 | **Local SQLite database is sufficient for MVP history and duplicate checks**, with the explicit caveat that Streamlit Community Cloud storage is ephemeral. | Zero setup, easy for reviewers to clone and run locally, and easy to explain in an interview. | Hosted demo data can reset after app sleep/restart unless backed by an external database (e.g., Supabase/PostgreSQL). |
+
+## 3. Questions I Would Still Ask in the Next Discovery Call
+- Are there recurring seasonal patterns (e.g., utilities, construction contracts) where credit notes and partial payments are common?
+- What is the exact CSV/JSON/API format expected by the council's legacy payment system?
+- How do clerks currently handle invoices that legitimately share an amount and vendor (e.g., weekly cleaning services)?

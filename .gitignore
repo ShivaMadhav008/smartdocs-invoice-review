@@ -1,0 +1,54 @@
+# ==============================================================================
+# SmartDocs Invoice Review Assistant — .gitignore
+# ==============================================================================
+
+# Secrets & environment variables (NEVER commit real keys)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local SQLite databases & journal files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Temporary uploads, generated artifacts & logs
+tmp/
+temp/
+uploads/
+*.tmp
+*.log
+*.bak
+
+# Local IDE & editor configuration
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Operating system metadata files
+.DS_Store
+Thumbs.db
+desktop.ini

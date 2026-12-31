@@ -1,0 +1,12 @@
+# SmartDocs Invoice Review Assistant — Initial Python Dependencies
+# Lean stack: no Tesseract binary, OpenCV, PyTorch, or LangChain required.
+# Recommended Python version: 3.11 or 3.12
+
+streamlit>=1.40.0
+google-genai>=1.0.0
+pydantic>=2.7.0
+pymupdf>=1.24.0
+pillow>=10.0.0
+python-dotenv>=1.0.0
+pandas>=2.2.0
+pytest>=8.0.0
