@@ -194,10 +194,10 @@ This is a **hiring-assignment prototype, not production-ready software**.
 
 ## 9. Live Application
 
-`[Add your Streamlit Community Cloud URL here]`
+[Open SmartDocs Invoice Review](https://smartdocs-invoice-review.streamlit.app/)
 
 ---
 
 ## 10. Demo Video
 
-`[Add your 3–5 minute demo video link here]`
+[Watch the SmartDocs Invoice Review Demonstration](https://drive.google.com/file/d/1-pseNg8dCdmz8oePIwOT2RfoG7FU2Mjt/view?usp=drive_link)
